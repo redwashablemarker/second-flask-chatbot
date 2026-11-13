@@ -2,9 +2,8 @@
 <html>
 <head>
     <title>StudyKit AI</title>
-
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-	<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
 </head>
 <body>
     <div class="header">
@@ -27,57 +26,43 @@
         </div>
     </div>
 
+    <!-- Inline script handling UI events (calls appendMessage from script.js) -->
     <script>
         const messagesContainer = document.getElementById('messages');
         const messageInput = document.getElementById('message-input');
         let currentChatId = null;
         let currentUserId = null;
 
-        // Start a chat automatically when the page loads
         document.addEventListener('DOMContentLoaded', startNewChat);
 
         function startNewChat() {
-            fetch('/api/create_chat', {
-                method: 'POST'
-            })
+            fetch('/api/create_chat', { method: 'POST' })
             .then(response => response.json())
             .then(data => {
                 currentChatId = data.chat_id;
                 currentUserId = data.user_id;
                 messagesContainer.innerHTML = '';
             })
-            .catch(() => {
-                alert('Error creating chat');
-            });
+            .catch(() => alert('Error creating chat'));
         }
 
         function sendMessage() {
             const message = messageInput.value.trim();
             if (!message) return;
 
-            // Add user message
-            appendMessage('user', message);
+            appendMessage('user', message); // Calls the function loaded from script.js
             messageInput.value = '';
 
-            // Send to server
             fetch('/api/send_message', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    user_id: currentUserId,
-                    chat_id: currentChatId,
-                    message: message
-                })
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user_id: currentUserId, chat_id: currentChatId, message: message })
             })
             .then(response => response.json())
             .then(data => {
                 appendMessage('assistant', data.message);
             })
-            .catch(() => {
-                alert('Error sending message');
-            });
+            .catch(() => alert('Error sending message'));
         }
 
         function usePrompt(prompt) {
@@ -85,15 +70,6 @@
             sendMessage();
         }
 
-        function appendMessage(role, content) {
-            const messageDiv = document.createElement('div');
-            messageDiv.className = `message ${role}`;
-            messageDiv.textContent = content;
-            messagesContainer.appendChild(messageDiv);
-            messagesContainer.scrollTop = messagesContainer.scrollHeight;
-        }
-
-        // Handle Enter key
         messageInput.addEventListener('keypress', function(e) {
             if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
@@ -101,5 +77,8 @@
             }
         });
     </script>
+
+    <!-- This loads your new external script.js file automatically -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>
