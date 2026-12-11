@@ -1,15 +1,34 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Listen for clicks on any download button in the chat
     document.addEventListener('click', (event) => {
         if (event.target && event.target.classList.contains('btn-download-csv')) {
             const rawText = event.target.getAttribute('data-csv-text');
             
             if (rawText) {
-                // Strip out markdown code blocks (```csv or ```) using regex
-                const cleanedText = rawText.replace(/^```(?:csv)?\s*([\s\S]*?)\s*```$/gm, '$1').trim();
+                // 1. Strip any markdown code blocks if present
+                let text = rawText.replace(/```(?:csv)?/gi, '').trim();
 
-                // Create a Blob and trigger the browser download
-                const blob = new Blob([cleanedText], { type: 'text/csv;charset=utf-8;' });
+                // 2. Split into individual lines
+                const lines = text.split('\n');
+
+                // 3. Find the exact index where the Blooket header starts
+                const headerIndex = lines.findIndex(line => line.trim().startsWith('Question,Answer 1'));
+
+                if (headerIndex !== -1) {
+                    // Keep only lines starting from the header down, filtering out empty lines 
+                    // and any trailing conversational sentences (which lack commas)
+                    const validCsvLines = [];
+                    for (let i = headerIndex; i < lines.length; i++) {
+                        const line = lines[i].trim();
+                        if (!line) continue; // Skip empty lines
+                        // Stop if we hit a conversational closing sentence (no commas or fewer than 6 commas)
+                        if ((line.match(/,/g) || []).length < 6) break;
+                        validCsvLines.push(line);
+                    }
+                    text = validCsvLines.join('\n');
+                }
+
+                // 4. Create a Blob and trigger the browser download
+                const blob = new Blob([text], { type: 'text/csv;charset=utf-8;' });
                 const url = URL.createObjectURL(blob);
 
                 const link = document.createElement('a');
@@ -23,7 +42,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
-
 // 2. Handle rendering messages and attaching the Blooket download button
 function appendMessage(role, content) {
     const messagesContainer = document.getElementById('messages');
